@@ -1,0 +1,36 @@
+# Rust
+target/
+
+# Local data and state
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.jsonl
+*.log
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.secret.yaml
+secrets/
+.armpool/
+
+# Backups and editor leftovers
+*.bak
+*.bak_*
+*.swp
+.idea/
+.vscode/
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local workspace
+workspace/*
+!workspace/.gitkeep
