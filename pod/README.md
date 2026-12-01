@@ -1,13 +1,16 @@
-# pod
+# pod (sandbox)
 
-Agent pod image and Kubernetes manifests.
+Sandbox image and container profile. One ephemeral container per agent session. Folder name kept from the earlier pod design.
 
-- One pod, one OS, many agents and projects; small image.
-- gVisor runtime class; non-root, read-only root filesystem, no capabilities, no host mounts, no runtime sockets, no cluster credentials.
-- Persistent volume for project directories. No host folders.
-- NetworkPolicy: default-deny egress; allow only the filtering proxy, MAS and the host model API.
-- One virtual display per agent or project, started on demand, with resource caps.
+- One immutable, small image.
+- No network interfaces. One unix socket to the host broker is the only way out.
+- No credentials, host paths, shared secrets or runtime sockets inside.
+- gVisor by default; rootless with user-namespace remap; seccomp, read-only root, `noexec,nosuid,nodev` tmpfs, no_new_privs, Landlock; io_uring, bpf, userfaultfd, ptrace and perf denied.
+- Project directory mounted as a volume; hard cgroup limits (CPU, memory, pids, no swap).
+- Canary files as tripwires.
 
-Open: k3s or k0s; cluster inside a VM or a MicroVM runtime to meet the host-escape goal; the agent program.
+See [../docs/ISOLATION.md](../docs/ISOLATION.md).
+
+Open: the agent program; container-per-session vs per-project.
 
 Status: not started.

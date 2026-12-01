@@ -1,39 +1,30 @@
 flowchart LR
-  CD["Claude Desktop and agy"]
-  UI["Chat web page"]
-  MODEL["Host model API"]
-  NET["Allowed internet domains"]
-
-  subgraph K3S["k3s on the host (k0s undecided)"]
-    subgraph POD["Agent pod, gVisor"]
-      AG["Agent sessions"]
-      LIS["Listener"]
-      FILES["Project dirs and changelogs"]
-      DESK["Virtual displays"]
-    end
-    subgraph MASC["MAS container"]
-      MAS["MAS, Rust"]
-      SQL[("SQLite: chats, audit, backups")]
-      PG[("Postgres")]
-    end
-    KC["Keycloak"]
-    PX["Filtering proxy"]
+  subgraph clients[Collaborators]
+    CD[Claude Desktop and agy]
+    WEB[Chat web page]
   end
+  subgraph host[Host]
+    MAS[MAS - Rust, SQLite]
+    LB[Launcher and broker]
+    PX[Filtering proxy]
+    MODEL[Host model API]
+    BK[(Backups volume)]
+    subgraph sbx[Sandboxes - one container per session, no network]
+      S1[Session A - project A volume]
+      S2[Session B - project B volume]
+    end
+  end
+  NET[Allowed internet domains]
 
-  CD -->|"MCP over HTTP"| MAS
-  UI -->|"chat and SSE"| MAS
-  CD -.->|"OAuth login"| KC
-  UI -.->|"login"| KC
-  MAS -.->|"validate tokens"| KC
-  KC --> PG
-  MAS --> SQL
-  AG -->|"MCP tools, mentions"| MAS
-  MAS -->|"open, close, copy"| LIS
-  LIS -->|"zip backups"| MAS
-  LIS -->|"starts"| AG
-  AG --> FILES
-  AG --> DESK
-  AG -->|"model calls"| MODEL
-  AG -->|"HTTPS"| PX
+  CD -- MCP over HTTP --> MAS
+  WEB -- chat and SSE --> MAS
+  MAS -- open, close, snapshot --> LB
+  S1 -- unix socket --> LB
+  S2 -- unix socket --> LB
+  LB -- MCP, mentions, audit --> MAS
+  LB -- model calls --> MODEL
+  LB -- web requests --> PX
+  PX -- allowlist, approvals --> MAS
   PX --> NET
-  PX -.->|"allowlist, approvals"| MAS
+  LB -- snapshots --> BK
+  MAS -- chat backups --> BK

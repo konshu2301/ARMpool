@@ -1,96 +1,94 @@
 # ARMpool target architecture
 
-Status: design draft, agreed step by step in a design discussion. This describes the target. The code in this repo does not match it yet; see [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). The diagram is in [architecture.mmd](architecture.mmd).
+Status: design draft, revised after an isolation review. This describes the target. The code in this repo does not match it yet; see [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). The diagram is in [architecture.mmd](architecture.mmd). Isolation details are in [ISOLATION.md](ISOLATION.md).
 
 Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool the workspace orchestrator, Chatpool the chat layer. MAS (Model Accessories Server) serves all three.
 
 ## Goals
 
-- Small image size and low cost, single machine at first.
-- Strong sandbox: agents must not read or write anything on the host.
-- Stronger goal, not yet met: even if an agent escapes the sandbox, it must have no way to run commands on the host.
-- Agents are models served offline by an API on the host.
+- Portable and shippable: one config file plus named volumes, no Kubernetes, runs on a stock Linux host.
+- Very hard isolation: an agent must not read or write anything on the host, and a single bug in one layer must not be enough to escape.
+- Agentic work: agents run tools, shells and (later) desktops inside the sandbox, with every outside action going through an audited broker.
+- Agents are models served offline by an OpenAI-compatible API (the only required external dependency, configurable by URL).
 - One unified chat for agents, Claude Desktop, agy and people, backed by one database.
+- Small image size and low cost, single machine at first.
 
 ## Components
 
-### Runtime
-- Single-machine Kubernetes with a gVisor runtime class for the agent pod. k3s is recorded; k0s was proposed as a leaner alternative and is undecided.
-- Current scale: one pod, many agents, one model API. Multi-pod is out of scope.
+### Sandbox (one container per session)
+- Each agent session runs in its own ephemeral container created from one immutable image. The project directory is mounted as a volume. Killed on close or idle.
+- No network interfaces at all. The only way out is one unix socket mounted in, leading to the broker.
+- No ambient authority: no credentials, no host paths, no shared secrets, no runtime sockets. Every outside action is a capability call to the broker.
+- Layered walls (details in ISOLATION.md): gVisor as the kernel wall (default), seccomp on gVisor's own host process, rootless with user-namespace remap, then a reduced syscall surface, read-only root, noexec tmpfs scratch, no_new_privs and Landlock inside.
+- Hard cgroup limits per container (CPU, memory, pids, no swap), set by the collaborator in the open-session call. CPU is throttled; at the memory cap the session is stopped and MAS posts a notice.
+- Projects are isolated from each other because a session mounts only its own project.
+- Hardness is a config dial: hardened runc, gVisor (default), or Kata/Firecracker where hardware virtualization exists. The broker protocol is identical in all three.
+- Virtual displays are out of v1.
 
-### Agent pod
-- One pod, one OS, many agents and many projects.
-- gVisor plus baseline hardening: non-root, read-only root filesystem, no capabilities, no privileged mode, no host mounts, no runtime sockets, no cluster credentials.
-- Project directories live on the pod's own persistent volume. No host folders are mounted.
-- All projects are open to all agents (no per-project OS users).
-- One virtual display per agent or project for desktop and UI testing, started on demand, with resource caps.
-- Agents run freely once started and join a chat only when mentioned.
-- CPU and memory caps are set by the collaborator in the open-session call. CPU is throttled; at the memory cap the agent is stopped. MAS posts a notice in the session chat.
-
-### In-pod listener
-- Three calls from MAS on one internal port: open session, close session, copy directories.
-- Open session starts an agent for a session and returns its session stream. Close session stops it. A project can have many sessions, opened and closed independently.
-- Only MAS can reach the port, and every call carries a shared secret kept in a file only the listener's OS user can read.
-- Runs the copy command on request and sends zip archives to MAS. MAS has no shell in the pod.
+### Launcher and broker (host side)
+- One small host-side process, outside every agent's reach. It replaces the in-pod listener and the shared-secret design.
+- Launcher calls from MAS: open session, close session, snapshot project. Open starts a container and returns its session stream. Only MAS may call it (local socket, not a network port).
+- Broker: serves each container's socket. Per socket it knows the session and project, so identity does not depend on anything the agent says. It relays only: MCP traffic to MAS, model calls to the model API, and web requests to the egress proxy. Each call is checked against the project's policy and written to the audit log.
+- Broker protocol is small, length-bounded and strictly parsed. It is the main attack surface and gets fuzzed.
+- Backups are taken by the launcher from the host side (see Backups).
 
 ### Model API (host)
-- One OpenAI-compatible streaming server shared by all agents, with prefix caching and continuous batching.
-- Reached over TCP at one allowed host address and port. Everything else on the host is blocked.
+- One OpenAI-compatible streaming server shared by all agents.
+- Reached only through the broker, which pins one address and port and can apply per-session limits. No sandbox has a route to it directly.
 
 ### MAS
-- Written in Rust (tokio, axum), one small static binary in its own restricted container next to the pod.
-- Holds plugins (tools, other apps' APIs, the agent desktop, skills). The plugins directory is inside the MAS container; agents use plugins only through MAS's MCP.
-- Stores chats, the audit log and project allowlists in SQLite. Only MAS reads and writes it.
-- Identifies each agent by its session stream and stamps messages with that identity.
+- Written in Rust (tokio, axum), one small static binary in its own restricted container.
+- Holds plugins (tools, other apps' APIs, skills). Agents use plugins only through MAS's MCP, reached via the broker.
+- Stores chats, the audit log and project allowlists in SQLite (WAL). Only MAS reads and writes it.
+- Identifies each agent by the broker's session identity and stamps messages with it.
 - Mentions are pushed into the mentioned agent's session stream. Nothing polls.
-- Chat is organized per project session. A session holds as many agents as collaborators create, plus collaborators.
-- Audit log (admin-only): tool calls through MAS, domain approval requests and answers, session opens and closes.
+- Chat is organized per project session.
+- Audit log (admin-only): tool calls, shell commands and model calls reported by the broker, domain approvals, session opens and closes, tripwire hits.
 - Serves the MCP that Claude Desktop and agy use, over HTTP with OAuth.
 
 ### Chat interface
-- Rust web interface, chosen for low memory and latency.
-- Live updates over SSE. MAS broadcasts each message right after writing it to SQLite. A reconnecting page sends its last seen message id and MAS replays what it missed.
-- Collaborators ask an agent about its desktop by mentioning it. There is no live desktop view.
+- Rust web interface, low memory and latency.
+- Live updates over SSE with replay from the last seen message id.
+- Collaborators ask an agent about its work by mentioning it. There is no live desktop view.
 
 ### Login and permissions
-- Keycloak in its own container issues logins and OAuth tokens. MAS only validates tokens.
-- Keycloak's data is in a Postgres instance inside the MAS container, with its own storage and OS user.
 - Roles: admin (everything), collaborator (chat and start agents), viewer (read-only).
+- Target: Keycloak in its own container issues logins and OAuth tokens; MAS only validates them.
+- Keycloak is heavy for a shippable v1. Start with static bearer tokens and a roles table in MAS; add Keycloak when Claude Desktop's OAuth flow or several users require it.
 - Keycloak needs trusted hosts and allowed scopes so Claude Desktop and agy can register dynamically.
 
 ### Internet access
-- Default-deny egress. The pod can reach only the filtering proxy, MAS and the model API.
-- A small filtering proxy in its own container is the only way out. It checks each request's domain against the project's allowlist (kept in MAS), does its own DNS lookup, blocks private addresses (host, LAN, metadata) and uses a per-project credential.
+- Sandboxes have no network. Web requests are broker calls forwarded to the filtering proxy, which is the only component with a route out.
+- The proxy checks each request's domain against the project's allowlist (kept in MAS), does its own DNS lookup, and blocks private addresses (host, LAN, metadata). Credentials are held by the broker per session, never by the sandbox.
 - A new domain is blocked until a collaborator approves it. Approvals are project-specific.
-- No VPN for now; it can be added later as the proxy's upstream.
+- No VPN for now.
 
 ### Backups
-- What: project files (zip) and chats (MAS's SQLite). Keycloak's database is not backed up.
-- Trigger: a "full commit" is an entry in the project's changelog file (not git) ending with `^$$$^` alone on its own line. The listener watches the file, zips the project and sends it to MAS. Everything stays local.
-- Retention: only the latest backup per project. No chat notices on success or failure.
-- Storage: inside the MAS container, in storage agents cannot reach.
-- Restore (assumed): an admin triggers it through a MAS tool, which sends the zip back to the listener. The listener must refuse any path outside the project directory.
-- SQLite copies must use SQLite's backup method, not a plain file copy.
+- What: project files and chats.
+- Project files: the launcher snapshots the project volume from the host side. Agents cannot trigger, forge or touch snapshots, so the changelog `^$$$^` marker is no longer a trust point. A snapshot may still be requested by a collaborator through MAS, or taken on session close.
+- Chats: SQLite's backup method (not a plain copy), written to a separate directory or volume, never into the live database.
+- Retention: latest plus a small number of older copies per project, on a different volume from live data, with an optional copy off the machine.
+- Restore (assumed): an admin triggers it through a MAS tool; the launcher restores onto a fresh volume.
+- Keycloak's database is not backed up (if Keycloak is used).
 
 ## Open items
 
-- Agent program: what runs inside each session (a small custom loop, or an existing agent pointed at the host model API).
-- k3s or k0s.
-- Host isolation: the stronger goal needs the cluster inside a VM, or a MicroVM runtime for the agent pod.
-- Restore flow and the scope of "chats" backup are assumptions to confirm.
+- Agent program: what runs inside each session (small custom loop recommended, or an existing agent speaking MCP through the broker).
+- Container-per-session (assumed here) vs container-per-project.
+- Which host platforms must be supported, and whether Kata/Firecracker is offered as an upgrade tier.
+- Keycloak in v1 or static tokens first.
+- Restore flow and the scope of the "chats" backup are assumptions to confirm.
 
 ## Known bottlenecks and flaws
 
 Bottlenecks:
-- One model API shared by every agent, with no per-agent limits.
-- MAS is a single process for chat, tools, audit, SSE, token checks and backups; SQLite allows one writer at a time. Use WAL mode.
-- gVisor slows file-heavy work, and browsers on virtual displays use a lot of memory.
-- Footprint: Kubernetes, Keycloak (a JVM), Postgres, MAS and the proxy are heavy for a small, cheap setup.
+- One model API shared by every agent; the broker can add per-session limits.
+- MAS is a single process for chat, tools, audit, SSE and token checks; SQLite allows one writer at a time (use WAL).
+- gVisor slows file-heavy work. A container per session costs more memory than shared processes.
 
 Flaws, worst first:
-1. The host-escape goal is not met while the cluster runs directly on the host.
-2. With one shared OS and open projects, one prompt-injected agent can read or change every project, take other projects' proxy credentials and edit any changelog.
-3. The per-project allowlist is advisory because credentials can be borrowed. Allowed domains such as code hosting can still carry data out.
-4. Backups are easy to skip or poison: the marker is forgeable, only one copy is kept, no notices are sent, copies share the live disk, and Keycloak's database is not backed up.
-5. Audit gaps: shell commands and model calls are not logged.
-6. The agent program is undecided.
+1. Isolation is bounded by gVisor and host kernel bugs. The layers make one bug insufficient but this is weaker than a VM.
+2. The broker protocol is the main attack surface; a parsing or logic bug there bypasses the sandbox.
+3. Allowed domains such as code hosting can still carry data out.
+4. Snapshots on the same disk as live data are lost with the disk unless copied off the machine.
+5. The agent program is undecided; offline-model tool-calling reliability is the largest feasibility risk.

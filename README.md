@@ -1,19 +1,19 @@
 # ARMpool
 
-A sandboxed multi-agent workspace: many agents and many projects in one small, cheap pod, with Claude Desktop and agy as the main collaborators. Agents are offline models served by an API on the host, and they must not be able to touch the host.
+A sandboxed multi-agent workspace: agents are offline models served by an API on the host, each session runs in its own network-less, layered-isolation container, and every outside action goes through an audited host-side broker. Claude Desktop and agy are the main collaborators. Goals: portable, shippable, very hard isolation.
 
-Status: architecture agreed, implementation not started. Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+Status: architecture revised, implementation not started. Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then [docs/ISOLATION.md](docs/ISOLATION.md) and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## Layout
 
 | Folder | Role | Status |
 |---|---|---|
-| `docs/` | Architecture, diagram, implementation plan | done |
+| `docs/` | Architecture, isolation design, diagram, implementation plan | done |
+| `pod/` | Sandbox image and container profile (one container per session) | not started |
+| `listener/` | Host-side launcher and broker | not started |
 | `mas/` | Model Accessories Server (Rust): chat, SQLite, SSE, MCP over HTTP, plugins, audit | not started |
-| `listener/` | In-pod listener: open session, close session, copy directories | not started |
-| `pod/` | Agent pod image and Kubernetes manifests (gVisor, NetworkPolicy, persistent volume) | not started |
-| `proxy/` | Filtering proxy: per-project domain allowlist, default-deny egress | not started |
-| `keycloak/` | Keycloak and Postgres setup: logins, OAuth, roles | not started |
+| `proxy/` | Filtering proxy: per-project domain allowlist | not started |
+| `keycloak/` | Keycloak and Postgres setup (deferred; static tokens first) | deferred |
 | `ui/` | Rust chat web interface | not started |
 
 ## History
