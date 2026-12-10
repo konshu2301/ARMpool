@@ -85,6 +85,14 @@ Source: https://auth0.com/pricing
 
 Sources: https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-token-exchange.html and https://aws.amazon.com/cognito/pricing/
 
+## agentgateway (optional MCP front door)
+
+- Open source (Apache 2.0), a Linux Foundation project, written in Rust. It handles MCP and A2A traffic with MCP OAuth, tool-level RBAC and token exchange, and can run standalone on one machine. It is still in active development.
+- It is a gateway, not a registry. The registry is a separate open-source project, agentregistry. Enterprise features are in a paid Solo distribution.
+- It overlaps with the broker. At most, place it in front of MAS for Claude Desktop and agy. The broker stays the only path out of any sandbox.
+
+Sources: https://solo.io/agentgateway and https://agentgateway.dev/docs
+
 ## Libraries (`mas/Cargo.toml`)
 
 Standard OAuth and OIDC crates, not a vendor SDK. The token exchange is a plain form POST.
