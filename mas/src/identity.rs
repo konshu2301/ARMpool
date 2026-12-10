@@ -1,9 +1,9 @@
 //! Identity layer (planned, not implemented).
 //!
 //! - Validate bearer tokens from several issuers (the local broker issuer and,
-//!   optionally, Okta) through OIDC discovery and JWKS.
+//!   optionally, any external issuer) through OIDC discovery and JWKS.
 //! - Stamp every message and audit entry with the agent id and session id.
-//! - The broker (not MAS) performs Okta token exchange; see `docs/IDENTITY.md`.
+//! - The broker (not MAS) performs any token exchange; see `docs/IDENTITY.md`.
 
 #[cfg(test)]
 #[allow(unused_imports)]
