@@ -2,7 +2,7 @@
 
 Status: design, proposed in discussion and not yet agreed in full (see Open items). Nothing here is implemented; `mas/` has only the dependency scaffold.
 
-Governance covers who may create an agent, what it may do, who approves risky grants, how access ends, and how anyone can check afterwards. It is built from the launcher, broker and MAS described in [ARCHITECTURE.md](ARCHITECTURE.md) and [IDENTITY.md](IDENTITY.md), and needs no vendor product. An external issuer can be added underneath it later. Login, roles for people and token handling stay in IDENTITY.md.
+Governance covers who may create an agent, what it may do, who approves risky grants, how access ends, and how anyone can check afterwards. It is built from the launcher, broker and MAS described in [ARCHITECTURE.md](ARCHITECTURE.md) and [IDENTITY.md](IDENTITY.md), and needs no vendor product. An external issuer (Auth0, Okta or Amazon Cognito on AWS; see IDENTITY.md) can be added underneath it later. Login, roles for people and token handling stay in IDENTITY.md.
 
 ## Principles
 
@@ -33,7 +33,7 @@ Rules:
 
 - Registration fails without an owner, a purpose and an expiry.
 - Only an admin acting through a human session can register, activate, change or retire an agent. The broker and the agents have no write path to this table.
-- With an external issuer, the issuer holds the agent's client and scopes, and this table mirrors owner, purpose, expiry and status. The review reads the mirror. How the two are kept in step is an open item.
+- With an external issuer (Auth0, Okta or Amazon Cognito), the issuer holds the agent's client and scopes, and this table mirrors owner, purpose, expiry and status. The review reads the mirror. How the two are kept in step is an open item.
 
 ## Policy and approvals
 
@@ -71,7 +71,7 @@ Rules:
 
 - Expiry: when `expires_at` passes, the agent is treated as suspended until an admin renews it. Scopes and approvals have their own expiry.
 - Suspend: the launcher kills the agent's sessions. Short token lifetimes close the gap for tokens already issued.
-- Revoke: as suspend, permanently, and the broker drops any cached tokens for the agent. With an external issuer, the admin script (not written yet, see IDENTITY.md) deactivates the agent there too.
+- Revoke: as suspend, permanently, and the broker drops any cached tokens for the agent. With an external issuer, the admin script (not written yet; Okta's Python SDK is the plan, see IDENTITY.md) deactivates the agent there too. Equivalent steps for Auth0 and Cognito are still to define.
 - Revoking a person revokes every agent they own.
 - Every state change is an audit entry with the admin who made it.
 

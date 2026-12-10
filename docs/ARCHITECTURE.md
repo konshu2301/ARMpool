@@ -54,7 +54,7 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 ### Login and permissions
 - Roles: admin (everything), collaborator (chat and start agents), viewer (read-only).
 - Four identity types: humans, coauthor agents (Claude Desktop, agy), Forgepool agents, and MCP tools. Details in [IDENTITY.md](IDENTITY.md).
-- Offline default: static bearer tokens and a roles table in MAS. An external OIDC issuer is optional; MAS validates tokens from every configured issuer and stores no passwords.
+- Offline default: static bearer tokens and a roles table in MAS. An external OIDC issuer is optional (Auth0 first; Okta and Amazon Cognito on AWS as other options); MAS validates tokens from every configured issuer and stores no passwords.
 - Session identity comes from the launcher's record of each sandbox, matched to the broker socket. The sandbox never holds a token; the broker holds credentials and does any token exchange.
 - Governance (agent registry, approval tiers, lifecycle, audit and review) is in [GOVERNANCE.md](GOVERNANCE.md).
 
@@ -71,12 +71,28 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 - Retention: latest plus a small number of older copies per project, on a different volume from live data, with an optional copy off the machine.
 - Restore (assumed): an admin triggers it through a MAS tool; the launcher restores onto a fresh volume.
 
+## Technology and services
+
+| Part | Built with or uses | Notes |
+|---|---|---|
+| Sandbox runtime | gVisor `runsc` (default), hardened runc, or Kata/Firecracker | Hardness dial; same broker protocol in every tier ([ISOLATION.md](ISOLATION.md)) |
+| Launcher and broker | Rust, host side | One process, unix sockets |
+| MAS | Rust (tokio, axum), SQLite in WAL mode | One static binary in its own container |
+| Chat interface | Rust web interface, SSE | |
+| Model API | Any OpenAI-compatible streaming server, set by URL | Server not chosen; the only required external dependency |
+| Filtering proxy | Own container, domain allowlist from MAS | Software not chosen |
+| Coauthor clients | Claude Desktop and agy over MCP (HTTP, OAuth) | Served by MAS |
+| Agent program in the sandbox | Not decided | See Open items |
+| Identity | Static tokens and a roles table by default; optional external OIDC issuer (Auth0 first, Okta, Amazon Cognito on AWS) | Services listed in [IDENTITY.md](IDENTITY.md) |
+| Backups | Launcher snapshots for project volumes, SQLite's backup method for chats | Separate volume, optional off-machine copy |
+
 ## Open items
 
+- Which software serves the model API and the filtering proxy.
 - Agent program: what runs inside each session (small custom loop recommended, or an existing agent speaking MCP through the broker).
 - Container-per-session (assumed here) vs container-per-project.
 - Which host platforms must be supported, and whether Kata/Firecracker is offered as an upgrade tier.
-- An external issuer in v1 or static tokens first (see IDENTITY.md).
+- An external issuer in v1 (Auth0 first) or static tokens first (see IDENTITY.md).
 - Restore flow and the scope of the "chats" backup are assumptions to confirm.
 
 ## Known bottlenecks and flaws

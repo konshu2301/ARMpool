@@ -6,9 +6,9 @@ Status: design, agreed in discussion. Nothing here is implemented; `mas/` has on
 
 | Type | Runs | Identity from | Credentials held by |
 |---|---|---|---|
-| Human | Browser | External issuer login (optional) or static token (offline default) | The person |
-| Coauthor agent (Claude Desktop, agy) | Host, outside any sandbox | A client at the external issuer acting for the human who approved it, or static token | The agent app, as an OAuth client of MAS |
-| Forgepool agent | Sandbox session | Session identity plus an agent identity at the external issuer | The broker only, never the sandbox |
+| Human | Browser | Login at the external issuer (Auth0 first; optional) or static token (offline default) | The person |
+| Coauthor agent (Claude Desktop, agy) | Host, outside any sandbox | A client at the external issuer (Auth0 first) acting for the human who approved it, or static token | The agent app, as an OAuth client of MAS |
+| Forgepool agent | Sandbox session | Session identity plus an agent identity at the external issuer (an Auth0 machine-to-machine client or an Okta AI agent) | The broker only, never the sandbox |
 | MCP tool (plugin) | MAS | Its own plugin id; a client at the external issuer when it calls out | MAS locker |
 
 Every action is logged as a chain: human, agent, session, tool.
@@ -16,7 +16,7 @@ Every action is logged as a chain: human, agent, session, tool.
 ## Two identity sources
 
 1. **Session identity (local, always on, works offline).** When the launcher creates a sandbox it records the session id, project, agent id, image digests and start time. The broker maps each sandbox's socket to that record, so nothing the agent says counts as identity. With a microVM sandbox (Firecracker), the per-VM vsock socket is the key. Firecracker does not issue identities; the launcher is the attestor. The broker can mint short-lived signed session assertions from the record. Assertions use SPIFFE-style ids, so a SPIRE server could take over attestation later.
-2. **External issuer (optional).** Any standards-compliant OIDC issuer can be configured. It holds who each agent is, who owns it, and which scopes it may have. No single vendor is required (see Issuer contract).
+2. **External issuer (optional).** Any standards-compliant OIDC issuer can be configured. It holds who each agent is, who owns it, and which scopes it may have. The planned ones are Auth0 (first to try), Okta (reference case) and Amazon Cognito on AWS (token exchange tests); see Services used. No single vendor is required (see Issuer contract).
 
 ## Rules
 
@@ -42,19 +42,48 @@ What an external issuer must or may provide:
 
 Admin tasks (register an agent, deactivate it on revocation) run in a small admin script outside the broker, through the issuer's management API. The script is not written yet. Runtime flows use the standard crates in `mas/`, with no vendor SDK in the part agents depend on.
 
-Reference case, Okta:
+## Services used
 
-- Agents are registered under Directory > AI agents.
+Local services are always on. External services are optional, and none is needed to run ARMpool.
+
+| Service | Role in the build | Runs | Status |
+|---|---|---|---|
+| Launcher and broker | Session identity, token holding and exchange, per-call checks | Host | Local, required |
+| MAS | Token validation, roles table, agent registry, locker for third-party credentials | Host container | Local, required |
+| Auth0 | First external issuer to try | Cloud | Optional |
+| Okta | Reference case for agent registration and delegated access | Cloud | Optional |
+| Amazon Cognito (AWS) | Test bed for RFC 8693 token exchange | Cloud (AWS account) | Optional, test only |
+| agentgateway | MCP gateway in front of MAS | Host | Optional, not needed to start |
+| Nango | Credential layer for plugins' third-party APIs | Host, behind the broker | Optional |
+| Keycloak, Ory Hydra | Self-hosted issuers that meet the issuer contract | Host | Optional |
+
+### Auth0 (first external issuer to try)
+
+- Human login for the chat UI. MAS validates the tokens through OIDC discovery and JWKS.
+- MCP auth: Claude Desktop and agy sign in to MAS's MCP endpoint through Auth0, with MAS as the resource server. Claude Desktop's OAuth flow against Auth0 is untested, so try it first.
+- Forgepool agents: one machine-to-machine client per agent type, not per session. The broker caches the token until it expires.
+- Plugins: Auth0's token vault covers the first third-party APIs (Google, GitHub and similar). Past that, use the MAS locker or Nango.
+- Delegated access: Auth0's custom token exchange is plan-dependent and not in its entry plan. Without it the broker stamps who started the session (see [GOVERNANCE.md](GOVERNANCE.md)).
+
+### Okta (reference case)
+
+- Agents are registered as AI agents under Directory > AI agents.
 - The delegated flow is RFC 8693 token exchange (Cross App Access); machine access covers unattended agents.
-- Optional registration by URL (CIMD) with a per-agent key held by the broker.
-- Okta's management SDKs (Python, Java, Node, Go) are generated from its OpenAPI spec and cover management, not runtime OAuth. No Rust SDK exists, so the admin script uses the Python SDK. A Rust client generated from the spec is a later option.
+- Optional registration by URL (CIMD) with a per-agent key held by the broker. Plugins register as OAuth clients where they call Okta-protected APIs.
+- Admin script: Okta's management SDKs (Python, Java, Node, Go) are generated from its OpenAPI spec and cover management, not runtime OAuth. No Rust SDK exists, so the script (register an agent, deactivate it on revocation) uses the Python SDK. A Rust client generated from the spec is a later option.
+- Revocation signal: event hooks or polling (to verify).
 
-## Optional components
+### Amazon Cognito (AWS)
 
-Placement rules only. Neither is needed to start.
+- Purpose: test the delegated flow. Cognito does RFC 8693 token exchange through its token endpoint or the GetDerivedToken API. With an actor token, the issued token carries an `act` claim naming the agent, so downstream services can tell agent requests from direct user requests.
+- Using an Auth0 login as the subject token: Cognito accepts tokens from an OIDC provider registered on the user pool, but that user must already exist as a linked user in the pool (an exchange never creates one), and the request must name the provider.
+- Limits: no `may_act` claim. The issued token carries only scopes that both the subject token and the app client allow, never outlives the subject token, and comes with no refresh token, so the broker caches it until it expires.
+- Setup: an AWS account, Cognito's Essentials or Plus feature plan, and token exchange enabled on the app client. MAS validates Cognito tokens like any other OIDC issuer.
 
-- MCP gateway (for example agentgateway): at most in front of MAS for Claude Desktop and agy. The broker stays the only path out of any sandbox.
-- Third-party credential layer (for example Nango): host side, behind the broker, reached by plugins only through MAS and never from a sandbox, because it would hold every third-party credential. Adopt it only if the MAS locker cannot cover the plugins' third-party APIs.
+### agentgateway and Nango (optional)
+
+- agentgateway: an MCP gateway, placed at most in front of MAS for Claude Desktop and agy. The broker stays the only path out of any sandbox.
+- Nango: a credential layer for plugins' third-party APIs, host side behind the broker. Plugins reach it only through MAS, never from a sandbox, because it would hold every third-party credential. Adopt it only if the MAS locker cannot cover them.
 
 ## Libraries (`mas/Cargo.toml`)
 
@@ -69,9 +98,9 @@ Standard OAuth and OIDC crates, not a vendor SDK. The token exchange is a plain 
 ## Open items
 
 - Delegated versus machine access per agent type.
-- Revocation signal from the issuer: event hooks or polling (to verify).
+- Revocation signal from the issuer (Okta event hooks, Auth0 Actions or log streams, or polling), to verify.
 - Where the per-agent signing key lives: host file with strict permissions, or TPM.
 - Failure mode when the external issuer is unreachable: external calls fail closed; decide what local actions continue.
-- Which external issuer to adopt first, if any (static tokens come first).
-- Claude Desktop's OAuth flow against the chosen issuer (untested).
-- Token exchange support in the chosen issuer.
+- Whether to adopt an external issuer in v1 (Auth0 is the first to try) or start with static tokens only.
+- Claude Desktop's OAuth flow against Auth0 (untested).
+- Delegated flow: Cognito token exchange with an Auth0 subject token (to test), or the broker stamps the session identity instead.
