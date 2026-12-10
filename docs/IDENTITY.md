@@ -29,6 +29,25 @@ Every action is logged as a chain: human, agent, session, tool.
 - Offline default: static bearer tokens and a roles table in MAS. No external issuer is ever required to run ARMpool.
 - Okta replaces Keycloak in the plan. `keycloak/` is kept only as a marker.
 
+## What each part needs, and what is free
+
+Checked 10 December 2026. Vendor limits change; recheck before relying on them.
+
+| Part | Needs | Local (free) | Okta | Auth0 |
+|---|---|---|---|---|
+| Human login | OIDC login, roles | Static tokens, roles table | Free developer tenant for testing; production use not checked | Free up to 25,000 users |
+| Coauthor agents to MAS | OAuth for the MCP endpoint | Static token | Agent features need an Okta for AI Agents subscription | Auth for MCP included on the free plan |
+| Forgepool agent identity | Client credentials per agent type | Session assertions | Agent registry: same subscription | Free up to 1,000 machine-to-machine tokens |
+| Agent acts for a person | Token exchange | The broker records who started the session | Cross App Access must be enabled on the tenant; agent features need the subscription | Custom Token Exchange is not on the free plan |
+| Plugins calling third-party APIs for a user | Token vault | MAS locker | Subscription | Token Vault limited to 2 on free; unlimited needs the AI Agents add-on |
+| Session identity | Attestation | Free | Not needed | Not needed |
+| Audit | Record of actions | Our SQLite audit log | Its own logs | One day of retention on free |
+| Revocation | Kill sessions on deactivation | Launcher | Event hooks (to verify) | Log streams or Actions (to verify) |
+
+Paid on both: the delegated "agent acts for a person" token exchange, agent governance at scale, and unlimited third-party token vaulting.
+
+Free path: the local issuer covers session identity, audit and static-token access. Auth0 free covers human login, MCP auth and a small token vault. The broker's own stamping replaces paid delegation, and the locker replaces the token vault.
+
 ## Okta pieces
 
 - Register agents under Directory > AI agents.
