@@ -75,6 +75,16 @@ Sources: https://developer.okta.com/docs/guides/ai-agent-token-exchange/-/main/ 
 
 Source: https://auth0.com/pricing
 
+## Amazon Cognito (optional, for testing delegated token exchange)
+
+- Cognito added OAuth 2.0 token exchange (RFC 8693) in November 2026. With an actor token, the issued token carries an `act` claim naming the agent, so downstream services can tell agent requests from direct user requests. It needs the Essentials or Plus feature plan.
+- Cost: Essentials includes 10,000 free monthly users for direct and social sign-in, but only 50 for SAML or OIDC federated users. Machine-to-machine token requests have no free tier. Whether token exchange calls are billed separately was not found; watch the bill during testing.
+- Limits: no `may_act` claim, exchanged tokens come with no refresh token (cache them), and it needs an AWS account.
+- Subject and actor tokens can also come from an external OIDC or SAML issuer registered on the user pool, so a login at another issuer (for example Auth0) can be exchanged here.
+- Use: try the delegated flow. Without it, the broker stamps the session identity, which costs nothing.
+
+Sources: https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-token-exchange.html and https://aws.amazon.com/cognito/pricing/
+
 ## Libraries (`mas/Cargo.toml`)
 
 Standard OAuth and OIDC crates, not a vendor SDK. The token exchange is a plain form POST.
