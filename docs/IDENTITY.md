@@ -56,6 +56,16 @@ Free path: the local issuer covers session identity, audit and static-token acce
 - Plugins register as OAuth clients where they call Okta-protected APIs.
 - Needs a subscription to Okta for AI Agents.
 
+## Auth0 (first external issuer to try)
+
+- Free plan: no credit card, up to 25,000 users, 1,000 machine-to-machine authentications, Auth for MCP included, a token vault limited to 2, and one day of log retention.
+- Use it for human login, MCP auth and the first two third-party APIs (Google, GitHub and similar).
+- Not on the free plan: Custom Token Exchange (the delegated flow). Unlimited token vaulting needs the AI Agents add-on, which adds 50% to the base price.
+- Use one machine-to-machine client per agent type, not per session, and cache tokens until they expire.
+- Untested: Claude Desktop's OAuth flow against Auth0.
+
+Source: https://auth0.com/pricing
+
 ## Libraries (`mas/Cargo.toml`)
 
 Standard OAuth and OIDC crates, not a vendor SDK. The token exchange is a plain form POST.
