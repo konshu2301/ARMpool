@@ -11,7 +11,7 @@ How the current code compares with [ARCHITECTURE.md](ARCHITECTURE.md), and the o
 | MAS in Rust | Two Python MAS servers (`ARMpool_old/mas`, `forgepool/mcp/mas_server.py`) and Smelter (Rust, axum, SSE) | Merge into one Rust MAS, starting from Smelter |
 | Unified chat, SSE, SQLite | `forgepool/mcp/chat_bridge.py` (Python, port 7431, SSE), the chat UI, `chatpool_mcp.py` | Port into MAS, take identity from the broker |
 | MCP over HTTP with OAuth | Everything is stdio; Smelter's HTTP MCP has no auth | Add (static tokens first) |
-| Roles and login | A simple token registry (`.armpool/iam_registry.json`) | Roles table in MAS; Keycloak later |
+| Roles and login | A simple token registry (`.armpool/iam_registry.json`) | Roles table in MAS; Okta as an optional issuer later (see IDENTITY.md) |
 | Filtering proxy and allowlist | None | Build |
 | Locker and quotas | `ARMpool_old/mas/mas/armlocker` (vault, IAM, quota) | Reuse as the MAS locker |
 | Plugins, backups | Plugin adapters are stubs, manual backups | Build; backups via launcher snapshots |
@@ -29,7 +29,7 @@ How the current code compares with [ARCHITECTURE.md](ARCHITECTURE.md), and the o
 3. Sandbox image and launcher, without the old holes (no D-Bus mount, no agy binary or credentials, no network).
 4. Broker protocol, then Rust MAS core (chat database, SSE, MCP over HTTP) starting from Smelter and the chatpool schema.
 5. Vertical slice: one project, one agent, a mention round trip through broker and MAS.
-6. Filtering proxy and allowlist approvals, then host-side backups, then roles, then Keycloak if needed.
+6. Filtering proxy and allowlist approvals, then host-side backups, then roles, then Okta if needed.
 7. Hardening tests from [ISOLATION.md](ISOLATION.md), including broker fuzzing.
 
 Status: step 1 done. Steps 2 onward are not started.
