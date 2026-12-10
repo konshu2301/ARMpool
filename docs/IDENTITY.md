@@ -56,6 +56,15 @@ Free path: the local issuer covers session identity, audit and static-token acce
 - Plugins register as OAuth clients where they call Okta-protected APIs.
 - Needs a subscription to Okta for AI Agents.
 
+## Okta: developer tenant and SDK
+
+- Developer tenant: sign up for the Okta Integrator Free Plan on the Okta developer site. If Cross App Access is not enabled on it, request enablement from developers@okta.com. Some agent features need an Okta for AI Agents subscription, so check what the free tenant actually offers. Production use is paid.
+- SDKs: Okta publishes management SDKs (Java, Python, Node, Go and others), all built from the official OpenAPI spec (`okta-management-openapi-spec`). No Rust SDK was found.
+- The SDKs cover the management API (agents, apps, groups), not the runtime OAuth flows. Okta itself points to a separate OAuth or OIDC library for authentication.
+- Plan: runtime flows stay on the standard crates in `mas/`, with no vendor SDK in the part agents depend on. Admin tasks (register an agent, deactivate it on revocation) use the official Python SDK in a small admin script outside the broker. The script is not written yet. A Rust client generated from the OpenAPI spec is a later option.
+
+Sources: https://developer.okta.com/docs/guides/ai-agent-token-exchange/-/main/ and https://github.com/okta/okta-management-openapi-spec
+
 ## Auth0 (first external issuer to try)
 
 - Free plan: no credit card, up to 25,000 users, 1,000 machine-to-machine authentications, Auth for MCP included, a token vault limited to 2, and one day of log retention.
