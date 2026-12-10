@@ -93,6 +93,15 @@ Sources: https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-
 
 Sources: https://solo.io/agentgateway and https://agentgateway.dev/docs
 
+## Nango (optional third-party credential layer)
+
+- Open source under the Elastic License 2.0: self-hosting is allowed, reselling it as a service is not.
+- The free self-hosted edition covers managed OAuth and the API proxy. Functions, syncs, webhooks and the MCP server need Enterprise self-hosting or Nango Cloud.
+- It overlaps with the MAS locker. Adopt it when plugins need three or more third-party APIs, since Auth0's free token vault covers two.
+- Placement: host side, behind the broker. Plugins reach it through MAS. It is never reachable from a sandbox, because it would hold every third-party credential.
+
+Sources: https://github.com/nangohq/nango and https://dev.to/nangohq/best-self-hosted-api-integration-platforms-for-ai-agents-42lm
+
 ## Libraries (`mas/Cargo.toml`)
 
 Standard OAuth and OIDC crates, not a vendor SDK. The token exchange is a plain form POST.
