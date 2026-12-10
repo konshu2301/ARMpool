@@ -54,8 +54,8 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 ### Login and permissions
 - Roles: admin (everything), collaborator (chat and start agents), viewer (read-only).
 - Four identity types: humans, coauthor agents (Claude Desktop, agy), Forgepool agents, and MCP tools. Details in [IDENTITY.md](IDENTITY.md).
-- Offline default: static bearer tokens and a roles table in MAS. Okta is an optional external issuer; MAS validates tokens from every configured issuer and stores no passwords.
-- Session identity comes from the launcher's record of each sandbox, matched to the broker socket. The sandbox never holds a token; the broker holds credentials and does any Okta token exchange.
+- Offline default: static bearer tokens and a roles table in MAS. An external OIDC issuer (Okta, Auth0, Amazon Cognito or a self-hosted server) is optional; MAS validates tokens from every configured issuer and stores no passwords.
+- Session identity comes from the launcher's record of each sandbox, matched to the broker socket. The sandbox never holds a token; the broker holds credentials and does any token exchange.
 
 ### Internet access
 - Sandboxes have no network. Web requests are broker calls forwarded to the filtering proxy, which is the only component with a route out.
@@ -75,7 +75,7 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 - Agent program: what runs inside each session (small custom loop recommended, or an existing agent speaking MCP through the broker).
 - Container-per-session (assumed here) vs container-per-project.
 - Which host platforms must be supported, and whether Kata/Firecracker is offered as an upgrade tier.
-- Okta in v1 or static tokens first (see IDENTITY.md).
+- An external issuer in v1 or static tokens first (see IDENTITY.md).
 - Restore flow and the scope of the "chats" backup are assumptions to confirm.
 
 ## Known bottlenecks and flaws
