@@ -13,7 +13,7 @@ Status: architecture revised, implementation not started. Start with [docs/ARCHI
 | `listener/` | Host-side launcher and broker | not started |
 | `mas/` | Model Accessories Server (Rust): chat, SQLite, SSE, MCP over HTTP, plugins, audit | not started |
 | `proxy/` | Filtering proxy: per-project domain allowlist | not started |
-| `keycloak/` | Superseded by Okta as an optional issuer (see `docs/IDENTITY.md`); static tokens first | superseded |
+| `keycloak/` | Marker only; Keycloak is one optional self-hosted issuer (see `docs/IDENTITY.md`); static tokens first | marker |
 | `ui/` | Rust chat web interface | not started |
 
 ## History

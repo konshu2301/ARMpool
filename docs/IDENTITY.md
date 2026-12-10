@@ -27,7 +27,7 @@ Every action is logged as a chain: human, agent, session, tool.
 - Roles for people: admin, collaborator, viewer, mapped from issuer groups or from the roles table. Agent scopes come from the issuer (chat, per-plugin tools, web fetch). Domain allowlists stay in MAS.
 - Revocation: short token lifetimes, plus the launcher kills an agent's sessions when the agent is deactivated.
 - Offline default: static bearer tokens and a roles table in MAS. No external issuer is ever required to run ARMpool.
-- Okta replaces Keycloak in the plan. `keycloak/` is kept only as a marker.
+- Keycloak is no longer the default plan; it remains one option under Self-hosted issuers. `keycloak/` is kept only as a marker.
 
 ## What each part needs, and what is free
 
@@ -102,6 +102,24 @@ Sources: https://solo.io/agentgateway and https://agentgateway.dev/docs
 
 Sources: https://github.com/nangohq/nango and https://dev.to/nangohq/best-self-hosted-api-integration-platforms-for-ai-agents-42lm
 
+## Self-hosted issuers (optional)
+
+For an external issuer without a vendor:
+
+- Keycloak: Apache-2.0, a CNCF project, the most complete and the heaviest to run.
+- Ory Hydra (with Kratos): Apache-2.0, headless OAuth2 and OIDC. We would build the login screens in our own chat UI. The lightest fit.
+- Zitadel: AGPL-3.0, which can create obligations if modified and offered over a network.
+- Authentik: MIT core, with a separate licence for its enterprise folder.
+- Authelia: a small login portal; its OIDC support is still marked beta.
+
+Before choosing one, verify that it supports token exchange for the delegated flow.
+
+Licence source (written by a competing vendor): https://authgear.com/post/best-open-source-identity-providers
+
+## Workload identity
+
+Session assertions use SPIFFE-style ids, so a SPIRE server could take over attestation later.
+
 ## Libraries (`mas/Cargo.toml`)
 
 Standard OAuth and OIDC crates, not a vendor SDK. The token exchange is a plain form POST.
@@ -119,3 +137,6 @@ Standard OAuth and OIDC crates, not a vendor SDK. The token exchange is a plain 
 - Where the per-agent signing key lives: host file with strict permissions, or TPM.
 - Failure mode when the external issuer is unreachable: external calls fail closed; decide what local actions continue.
 - Which external issuer, org and plan.
+- Claude Desktop's OAuth flow against Auth0 (untested).
+- Whether Cognito bills token exchange calls.
+- Token exchange support in the chosen self-hosted issuer.
