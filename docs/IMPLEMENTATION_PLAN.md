@@ -11,10 +11,13 @@ How the current code compares with [ARCHITECTURE.md](ARCHITECTURE.md), and the o
 | MAS in Rust | Two Python MAS servers (`ARMpool_old/mas`, `forgepool/mcp/mas_server.py`) and Smelter (Rust, axum, SSE) | Merge into one Rust MAS, starting from Smelter |
 | Unified chat, SSE, SQLite | `forgepool/mcp/chat_bridge.py` (Python, port 7431, SSE), the chat UI, `chatpool_mcp.py` | Port into MAS, take identity from the broker |
 | MCP over HTTP with OAuth | Everything is stdio; Smelter's HTTP MCP has no auth | Add (static tokens first) |
-| Roles and login | A simple token registry (`.armpool/iam_registry.json`) | Roles table in MAS; An external OIDC issuer later (see IDENTITY.md) |
+| Roles and login | A simple token registry (`.armpool/iam_registry.json`) | Roles table in MAS; an external OIDC issuer later (see IDENTITY.md) |
 | Filtering proxy and allowlist | None | Build |
 | Locker and quotas | `ARMpool_old/mas/mas/armlocker` (vault, IAM, quota) | Reuse as the MAS locker |
 | Plugins, backups | Plugin adapters are stubs, manual backups | Build; backups via launcher snapshots |
+| Agent registry, approvals, review report | None in this repo | Build in MAS (see [GOVERNANCE.md](GOVERNANCE.md)) |
+| Audit integrity | None in this repo | Append-only audit with a hash chain, a verify command and an off-host copy |
+| Session identity and issuer adapters | None in this repo | Launcher records sessions and the broker stamps them; issuer adapters and the admin script later (see [IDENTITY.md](IDENTITY.md)) |
 
 ## Conflicts with the security goal
 
@@ -24,12 +27,12 @@ How the current code compares with [ARCHITECTURE.md](ARCHITECTURE.md), and the o
 
 ## Order of work
 
-1. Architecture docs in this repo (done; revised for the isolation design).
+1. Architecture docs in this repo (done; revised for the isolation design; identity and governance are drafts with open items).
 2. Spike (a day or two): gVisor and rootless on a stock host, a unix-socket broker with a minimal protocol, tool-calling reliability of the chosen model through a minimal loop, `--network none` egress test.
 3. Sandbox image and launcher, without the old holes (no D-Bus mount, no agy binary or credentials, no network).
 4. Broker protocol, then Rust MAS core (chat database, SSE, MCP over HTTP) starting from Smelter and the chatpool schema.
 5. Vertical slice: one project, one agent, a mention round trip through broker and MAS.
-6. Filtering proxy and allowlist approvals, then host-side backups, then roles, then an external issuer if needed.
+6. Filtering proxy and allowlist approvals, then host-side backups, then roles, then the agent registry, approvals and hash-chained audit (see [GOVERNANCE.md](GOVERNANCE.md)), then an external issuer if needed.
 7. Hardening tests from [ISOLATION.md](ISOLATION.md), including broker fuzzing.
 
 Status: step 1 done. Steps 2 onward are not started.

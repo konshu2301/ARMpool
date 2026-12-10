@@ -1,6 +1,6 @@
 # ARMpool target architecture
 
-Status: design draft, revised after an isolation review. This describes the target. The code in this repo does not match it yet; see [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). The diagram is in [architecture.mmd](architecture.mmd). Isolation details are in [ISOLATION.md](ISOLATION.md). Identity is in [IDENTITY.md](IDENTITY.md).
+Status: design draft, revised after an isolation review. This describes the target. The code in this repo does not match it yet; see [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). The diagram is in [architecture.mmd](architecture.mmd). Isolation details are in [ISOLATION.md](ISOLATION.md). Identity is in [IDENTITY.md](IDENTITY.md) and governance in [GOVERNANCE.md](GOVERNANCE.md).
 
 Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool the workspace orchestrator, Chatpool the chat layer. MAS (Model Accessories Server) serves all three.
 
@@ -39,11 +39,11 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 ### MAS
 - Written in Rust (tokio, axum), one small static binary in its own restricted container.
 - Holds plugins (tools, other apps' APIs, skills). Agents use plugins only through MAS's MCP, reached via the broker.
-- Stores chats, the audit log and project allowlists in SQLite (WAL). Only MAS reads and writes it.
+- Stores chats, the audit log, project allowlists, the roles table, the agent registry and approvals in SQLite (WAL). Only MAS reads and writes it.
 - Identifies each agent by the broker's session identity and stamps messages with it.
 - Mentions are pushed into the mentioned agent's session stream. Nothing polls.
 - Chat is organized per project session.
-- Audit log (admin-only): tool calls, shell commands and model calls reported by the broker, domain approvals, session opens and closes, tripwire hits.
+- Audit log (admin-only): tool calls, shell commands and model calls reported by the broker, domain approvals, session opens and closes, tripwire hits, and registry and approval changes (see [GOVERNANCE.md](GOVERNANCE.md)).
 - Serves the MCP that Claude Desktop and agy use, over HTTP with OAuth.
 
 ### Chat interface
@@ -54,8 +54,9 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 ### Login and permissions
 - Roles: admin (everything), collaborator (chat and start agents), viewer (read-only).
 - Four identity types: humans, coauthor agents (Claude Desktop, agy), Forgepool agents, and MCP tools. Details in [IDENTITY.md](IDENTITY.md).
-- Offline default: static bearer tokens and a roles table in MAS. An external OIDC issuer (Okta, Auth0, Amazon Cognito or a self-hosted server) is optional; MAS validates tokens from every configured issuer and stores no passwords.
+- Offline default: static bearer tokens and a roles table in MAS. An external OIDC issuer is optional; MAS validates tokens from every configured issuer and stores no passwords.
 - Session identity comes from the launcher's record of each sandbox, matched to the broker socket. The sandbox never holds a token; the broker holds credentials and does any token exchange.
+- Governance (agent registry, approval tiers, lifecycle, audit and review) is in [GOVERNANCE.md](GOVERNANCE.md).
 
 ### Internet access
 - Sandboxes have no network. Web requests are broker calls forwarded to the filtering proxy, which is the only component with a route out.
@@ -65,7 +66,7 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 
 ### Backups
 - What: project files and chats.
-- Project files: the launcher snapshots the project volume from the host side. Agents cannot trigger, forge or touch snapshots, so the changelog `^$$$^` marker is no longer a trust point. A snapshot may still be requested by a collaborator through MAS, or taken on session close.
+- Project files: the launcher snapshots the project volume from the host side. Agents cannot trigger, forge or touch snapshots. A snapshot may be requested by a collaborator through MAS, or taken on session close.
 - Chats: SQLite's backup method (not a plain copy), written to a separate directory or volume, never into the live database.
 - Retention: latest plus a small number of older copies per project, on a different volume from live data, with an optional copy off the machine.
 - Restore (assumed): an admin triggers it through a MAS tool; the launcher restores onto a fresh volume.
