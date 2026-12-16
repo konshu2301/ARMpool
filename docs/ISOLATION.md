@@ -22,7 +22,8 @@ The launcher is runtime-agnostic. Tiers, weakest to strongest:
 |---|---|---|
 | 1 | hardened runc (layers 1, 2, 5-9) | any Linux |
 | 2 (default) | gVisor `runsc` (adds 3, 4) | runsc installed |
-| 3 | Kata or Firecracker (hardware VM boundary) | hardware virtualization |
+| 3 | Kata (hardware VM boundary); Firecracker planned | hardware virtualization |
+| planned | Amazon serverless (runs on Firecracker microVMs) | an AWS account |
 
 The broker socket protocol is the same in every tier.
 
