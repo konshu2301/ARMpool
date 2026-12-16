@@ -9,7 +9,7 @@ flowchart LR
     PX[Filtering proxy]
     MODEL[Host model API]
     BK[(Backups volume)]
-    subgraph sbx[Sandboxes - one container per session, no network]
+    subgraph sbx[Sandboxes - one container or microVM per session, no network]
       S1[Session A - project A volume]
       S2[Session B - project B volume]
     end
@@ -19,8 +19,8 @@ flowchart LR
   CD -- MCP over HTTP --> MAS
   WEB -- chat and SSE --> MAS
   MAS -- open, close, snapshot --> LB
-  S1 -- unix socket --> LB
-  S2 -- unix socket --> LB
+  S1 -- unix socket, vsock or HTTPS --> LB
+  S2 -- unix socket, vsock or HTTPS --> LB
   LB -- MCP, mentions, audit --> MAS
   LB -- model calls --> MODEL
   LB -- web requests --> PX
