@@ -5,7 +5,7 @@ Sandbox image and container profile. One ephemeral container per agent session. 
 - One immutable, small image.
 - No network interfaces. One unix socket to the host broker is the only way out.
 - No credentials, host paths, shared secrets or runtime sockets inside.
-- gVisor by default; rootless with user-namespace remap; seccomp, read-only root, `noexec,nosuid,nodev` tmpfs, no_new_privs, Landlock; io_uring, bpf, userfaultfd, ptrace and perf denied.
+- gVisor by default (Firecracker and Amazon serverless runtimes are planned additions); rootless with user-namespace remap; seccomp, read-only root, `noexec,nosuid,nodev` tmpfs, no_new_privs, Landlock; io_uring, bpf, userfaultfd, ptrace and perf denied.
 - Project directory mounted as a volume; hard cgroup limits (CPU, memory, pids, no swap).
 - Canary files as tripwires.
 
