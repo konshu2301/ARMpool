@@ -71,4 +71,4 @@ In tier 4 the sandbox cannot be given a direct path to host services, so the bro
 
 ## Honest limit
 
-No sandbox is escape-proof. The stack is bounded by gVisor and host kernel bugs, and by the broker's correctness. A VM tier is the upgrade where hardware virtualization is available.
+No sandbox is escape-proof. The stack is bounded by gVisor and host kernel bugs, and by the broker's correctness. A VM tier (Firecracker, or Lambda MicroVMs on AWS) is the upgrade where hardware virtualization is available. In tier 4 the isolation boundary is operated by AWS, so its guarantees are AWS's and the audit trail must live outside the MicroVM.
