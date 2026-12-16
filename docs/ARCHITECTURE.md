@@ -91,7 +91,9 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 - Which software serves the model API and the filtering proxy.
 - Agent program: what runs inside each session (small custom loop recommended, or an existing agent speaking MCP through the broker).
 - Container-per-session (assumed here) vs container-per-project.
-- Which host platforms must be supported, and whether Kata is offered as an upgrade tier, and how Firecracker and Amazon serverless will be added.
+- Which host platforms must be supported, and whether Kata is offered as an upgrade tier.
+- Firecracker tier: bare-metal EC2 vs nested virtualization vs a local KVM host; who builds and patches the guest kernel and rootfs.
+- Amazon serverless tier: confirm against the AWS documentation how outbound network is restricted, the image format, session limits, regions and pricing; and where the broker and MAS run in AWS so the sandbox's only way out is still the broker.
 - An external issuer in v1 (Auth0 first) or static tokens first (see IDENTITY.md).
 - Restore flow and the scope of the "chats" backup are assumptions to confirm.
 
