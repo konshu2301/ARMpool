@@ -22,8 +22,9 @@ The launcher is runtime-agnostic. Tiers, weakest to strongest:
 |---|---|---|
 | 1 | hardened runc (layers 1, 2, 5-9) | any Linux |
 | 2 (default) | gVisor `runsc` (adds 3, 4) | runsc installed |
-| 3 | Kata (hardware VM boundary); Firecracker planned | hardware virtualization |
-| planned | Amazon serverless (runs on Firecracker microVMs) | an AWS account |
+| 3 | Firecracker microVM, self-hosted (hardware VM boundary) | a host with `/dev/kvm`, such as bare-metal EC2 or a local Linux box |
+| 3 (alt) | Kata (hardware VM boundary) | hardware virtualization |
+| 4 | Amazon serverless: AWS Lambda MicroVMs (managed Firecracker) | an AWS account |
 
 The broker socket protocol is the same in every tier, including the planned Firecracker and Amazon serverless tiers.
 
