@@ -25,7 +25,7 @@ The launcher is runtime-agnostic. Tiers, weakest to strongest:
 | 3 | Kata (hardware VM boundary); Firecracker planned | hardware virtualization |
 | planned | Amazon serverless (runs on Firecracker microVMs) | an AWS account |
 
-The broker socket protocol is the same in every tier.
+The broker socket protocol is the same in every tier, including the planned Firecracker and Amazon serverless tiers.
 
 ## Tests that must pass
 
