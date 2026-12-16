@@ -66,6 +66,8 @@ In tier 4 the sandbox cannot be given a direct path to host services, so the bro
 - Limits: memory cap stops the session, CPU is throttled, fork bombs hit the pids limit.
 - Backup: a snapshot restores onto a fresh volume.
 - Tripwire: touching a canary kills the session and writes an audit entry.
+- Transport parity: the same broker test suite passes unchanged over unix socket, vsock and the authenticated endpoint.
+- Tier 4 egress: from inside a MicroVM, nothing is reachable except the broker, including AWS metadata and other AWS services, unless the policy allows it.
 
 ## Honest limit
 
