@@ -75,7 +75,7 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 
 | Part | Built with or uses | Notes |
 |---|---|---|
-| Sandbox runtime | gVisor `runsc` (default), hardened runc, or Kata/Firecracker | Hardness dial; same broker protocol in every tier ([ISOLATION.md](ISOLATION.md)) |
+| Sandbox runtime | gVisor `runsc` (default), hardened runc, or Kata; Firecracker and Amazon serverless planned | Hardness dial; same broker protocol in every tier ([ISOLATION.md](ISOLATION.md)) |
 | Launcher and broker | Rust, host side | One process, unix sockets |
 | MAS | Rust (tokio, axum), SQLite in WAL mode | One static binary in its own container |
 | Chat interface | Rust web interface, SSE | |
