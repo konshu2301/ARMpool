@@ -36,5 +36,7 @@ How the current code compares with [ARCHITECTURE.md](ARCHITECTURE.md), and the o
 5. Vertical slice: one project, one agent, a mention round trip through broker and MAS.
 6. Filtering proxy and allowlist approvals, then host-side backups, then roles, then the agent registry, approvals and hash-chained audit (see [GOVERNANCE.md](GOVERNANCE.md)), then an external issuer (Auth0 first) if needed.
 7. Hardening tests from [ISOLATION.md](ISOLATION.md), including broker fuzzing.
+8. Firecracker tier: launcher backend and vsock transport, then the transport parity tests. Build this before the AWS tier.
+9. Amazon serverless tier: read the Lambda MicroVMs documentation and settle the open items in ARCHITECTURE.md, then add the launcher backend and the authenticated-endpoint transport.
 
 Status: step 1 done. Steps 2 onward are not started.
