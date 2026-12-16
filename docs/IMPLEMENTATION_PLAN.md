@@ -17,6 +17,8 @@ How the current code compares with [ARCHITECTURE.md](ARCHITECTURE.md), and the o
 | Plugins, backups | Plugin adapters are stubs, manual backups | Build; backups via launcher snapshots |
 | Agent registry, approvals, review report | None in this repo | Build in MAS (see [GOVERNANCE.md](GOVERNANCE.md)) |
 | Audit integrity | None in this repo | Append-only audit with a hash chain, a verify command and an off-host copy |
+| Firecracker tier | None | Launcher backend that starts jailed microVMs, vsock broker transport, snapshot support |
+| Amazon serverless tier | None | Launcher backend for AWS Lambda MicroVMs (launch, suspend, resume, terminate), broker and MAS hosted in AWS, authenticated-endpoint transport |
 | Session identity and issuer adapters | None in this repo | Launcher records sessions and the broker stamps them; issuer adapters (Auth0 first, then Okta and Amazon Cognito) and the admin script later (see [IDENTITY.md](IDENTITY.md)) |
 
 ## Conflicts with the security goal
