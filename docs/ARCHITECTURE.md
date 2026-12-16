@@ -22,7 +22,7 @@ Hierarchy: ARMpool [ Forgepool ( Chatpool ) ]. ARMpool is the runtime, Forgepool
 - Layered walls (details in ISOLATION.md): gVisor as the kernel wall (default), seccomp on gVisor's own host process, rootless with user-namespace remap, then a reduced syscall surface, read-only root, noexec tmpfs scratch, no_new_privs and Landlock inside.
 - Hard cgroup limits per container (CPU, memory, pids, no swap), set by the collaborator in the open-session call. CPU is throttled; at the memory cap the session is stopped and MAS posts a notice.
 - Projects are isolated from each other because a session mounts only its own project.
-- Hardness is a config dial: hardened runc, gVisor (default), or Kata/Firecracker where hardware virtualization exists. The broker protocol is identical in all three.
+- Hardness is a config dial: hardened runc, gVisor (default), or Kata where hardware virtualization exists. Firecracker and Amazon serverless runtimes are planned additions. The broker protocol is identical in every tier.
 - Virtual displays are out of v1.
 
 ### Launcher and broker (host side)
